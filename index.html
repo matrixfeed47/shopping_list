@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Список покупок</title>
     <script src="https://telegram.org"></script>
-    <script src="https://jsdelivr.net"></script>
     <style>
         :root {
             --bg: var(--tg-theme-bg-color, #ffffff);
@@ -18,63 +17,28 @@
         }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
         body { background: var(--bg); color: var(--text); padding: 16px; padding-bottom: 40px; }
-        
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
         .header h1 { font-size: 22px; font-weight: 700; }
         .header-right { display: flex; align-items: center; gap: 8px; }
         .counter { font-size: 14px; color: var(--hint); background: var(--secondary-bg); padding: 4px 10px; border-radius: 12px; }
-        
-        .clear-btn {
-            display: none;
-            font-size: 13px;
-            color: var(--danger);
-            background: rgba(229, 57, 53, 0.12);
-            border: none;
-            padding: 5px 10px;
-            border-radius: 12px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .clear-btn:active { opacity: 0.7; }
-
+        .clear-btn { display: none; font-size: 13px; color: var(--danger); background: rgba(229, 57, 53, 0.12); border: none; padding: 5px 10px; border-radius: 12px; font-weight: 600; cursor: pointer; }
         .add-box { display: flex; gap: 8px; margin-bottom: 20px; }
-        .add-box input {
-            flex: 1; padding: 12px 14px; border-radius: 12px; border: none;
-            background: var(--secondary-bg); color: var(--text); font-size: 16px; outline: none;
-        }
-        .add-box button {
-            padding: 0 18px; border-radius: 12px; border: none;
-            background: var(--accent); color: var(--accent-text); font-size: 20px; font-weight: bold; cursor: pointer;
-        }
-
+        .add-box input { flex: 1; padding: 12px 14px; border-radius: 12px; border: none; background: var(--secondary-bg); color: var(--text); font-size: 16px; outline: none; }
+        .add-box button { padding: 0 18px; border-radius: 12px; border: none; background: var(--accent); color: var(--accent-text); font-size: 20px; font-weight: bold; cursor: pointer; }
         .list { display: flex; flex-direction: column; gap: 8px; }
-        .item {
-            display: flex; align-items: center; justify-content: space-between;
-            background: var(--secondary-bg); padding: 12px 14px; border-radius: 14px;
-            transition: opacity 0.2s, transform 0.1s;
-        }
-        .item:active { transform: scale(0.99); }
+        .item { display: flex; align-items: center; justify-content: space-between; background: var(--secondary-bg); padding: 12px 14px; border-radius: 14px; }
         .item-left { display: flex; align-items: center; gap: 12px; flex: 1; cursor: pointer; }
-        
-        .checkbox {
-            width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--accent);
-            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-        }
+        .checkbox { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .item.bought { opacity: 0.55; }
         .item.bought .checkbox { background: var(--accent); }
         .item.bought .checkbox::after { content: "✓"; color: var(--accent-text); font-size: 14px; font-weight: bold; }
         .item.bought .name { text-decoration: line-through; color: var(--hint); }
-        
         .name { font-size: 16px; line-height: 1.3; word-break: break-word; }
-        .del-btn {
-            background: none; border: none; color: var(--hint); font-size: 18px;
-            padding: 4px 8px; cursor: pointer; margin-left: 8px;
-        }
+        .del-btn { background: none; border: none; color: var(--hint); font-size: 18px; padding: 4px 8px; cursor: pointer; margin-left: 8px; }
         .empty { text-align: center; color: var(--hint); margin-top: 40px; font-size: 15px; }
     </style>
 </head>
 <body>
-
     <div class="header">
         <h1>Покупки</h1>
         <div class="header-right">
@@ -82,70 +46,64 @@
             <span class="counter" id="counter">0</span>
         </div>
     </div>
-
     <div class="add-box">
         <input type="text" id="newItem" placeholder="Добавить товар..." onkeypress="if(event.key==='Enter') addItem()">
         <button onclick="addItem()">+</button>
     </div>
-
-    <div class="list" id="list"></div>
+    <div class="list" id="list"><div class="empty">Загрузка...</div></div>
 
     <script>
-        // === ЗАПОЛНИТЕ ЭТИ ТРИ СТРОКИ ===
+        // === ЗАПОЛНИТЕ ЭТИ 3 СТРОКИ ===
         const SUPABASE_URL = 'https://hqpfylfodzqtqvpumxoy.supabase.co/rest/v1/';
         const SUPABASE_KEY = 'sb_publishable_CRRGuqWqv0x59iahK6wfSQ_WUsRgNkC';
-        const ALLOWED_USERS ='471079532'; // Ваши Telegram ID через запятую
-        // ===============================
+        const ALLOWED_USERS = '471079532';
+        // ==============================
 
         const tg = window.Telegram.WebApp;
         tg.expand();
 
         const currentUserId = tg.initDataUnsafe?.user?.id;
-
         if (!ALLOWED_USERS.includes(currentUserId)) {
-            document.body.innerHTML = `
-                <div style="text-align:center; margin-top: 40vh; color: var(--hint); padding: 0 20px;">
-                    <h2>Доступ закрыт</h2>
-                    <p style="margin-top:8px; font-size:14px;">Ваш ID (${currentUserId || 'неизвестен'}) не в списке разрешенных.</p>
-                </div>
-            `;
+            document.body.innerHTML = `<div style="text-align:center; margin-top: 40vh; color: var(--hint);"><h2>Доступ закрыт</h2><p style="margin-top:8px;">ID: ${currentUserId || 'неизвестен'}</p></div>`;
             throw new Error("Access denied");
         }
 
-        const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const HEADERS = {
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`,
+            'Content-Type': 'application/json'
+        };
 
         async function loadItems() {
-            const { data: items, error } = await db
-                .from('items')
-                .select('*')
-                .order('is_bought', { ascending: true })
-                .order('id', { ascending: false });
+            try {
+                const res = await fetch(`${SUPABASE_URL}/rest/v1/items?select=*&order=is_bought.asc,id.desc`, { headers: HEADERS });
+                const items = await res.json();
+                if (!Array.isArray(items)) return;
 
-            if (error || !items) return;
+                const listEl = document.getElementById('list');
+                const activeCount = items.filter(i => !i.is_bought).length;
+                const boughtCount = items.filter(i => i.is_bought).length;
 
-            const listEl = document.getElementById('list');
-            const activeCount = items.filter(i => !i.is_bought).length;
-            const boughtCount = items.filter(i => i.is_bought).length;
+                document.getElementById('counter').innerText = `Осталось: ${activeCount}`;
+                document.getElementById('clearBoughtBtn').style.display = boughtCount > 0 ? 'inline-block' : 'none';
 
-            document.getElementById('counter').innerText = `Осталось: ${activeCount}`;
-            
-            const clearBtn = document.getElementById('clearBoughtBtn');
-            clearBtn.style.display = boughtCount > 0 ? 'inline-block' : 'none';
+                if (items.length === 0) {
+                    listEl.innerHTML = '<div class="empty">Список пуст. Напишите боту или добавьте выше!</div>';
+                    return;
+                }
 
-            if (items.length === 0) {
-                listEl.innerHTML = '<div class="empty">Список пуст. Напишите боту или добавьте выше!</div>';
-                return;
-            }
-
-            listEl.innerHTML = items.map(item => `
-                <div class="item ${item.is_bought ? 'bought' : ''}">
-                    <div class="item-left" onclick="toggleItem(${item.id}, ${item.is_bought})">
-                        <div class="checkbox"></div>
-                        <span class="name">${escapeHtml(item.name)}</span>
+                listEl.innerHTML = items.map(item => `
+                    <div class="item ${item.is_bought ? 'bought' : ''}">
+                        <div class="item-left" onclick="toggleItem(${item.id}, ${item.is_bought})">
+                            <div class="checkbox"></div>
+                            <span class="name">${escapeHtml(item.name)}</span>
+                        </div>
+                        <button class="del-btn" onclick="deleteItem(${item.id})">✕</button>
                     </div>
-                    <button class="del-btn" onclick="deleteItem(${item.id})">✕</button>
-                </div>
-            `).join('');
+                `).join('');
+            } catch (e) {
+                document.getElementById('list').innerHTML = '<div class="empty">Нет связи с базой данных (проверьте интернет или VPN)</div>';
+            }
         }
 
         async function addItem() {
@@ -154,26 +112,40 @@
             if (!name) return;
             input.value = '';
             const formatted = name.charAt(0).toUpperCase() + name.slice(1);
-            await db.from('items').insert([{ name: formatted }]);
+            await fetch(`${SUPABASE_URL}/rest/v1/items`, {
+                method: 'POST',
+                headers: HEADERS,
+                body: JSON.stringify([{ name: formatted }])
+            });
             tg.HapticFeedback.impactOccurred('light');
             loadItems();
         }
 
         async function toggleItem(id, currentStatus) {
             tg.HapticFeedback.selectionChanged();
-            await db.from('items').update({ is_bought: !currentStatus }).eq('id', id);
+            await fetch(`${SUPABASE_URL}/rest/v1/items?id=eq.${id}`, {
+                method: 'PATCH',
+                headers: HEADERS,
+                body: JSON.stringify({ is_bought: !currentStatus })
+            });
             loadItems();
         }
 
         async function deleteItem(id) {
             tg.HapticFeedback.impactOccurred('medium');
-            await db.from('items').delete().eq('id', id);
+            await fetch(`${SUPABASE_URL}/rest/v1/items?id=eq.${id}`, {
+                method: 'DELETE',
+                headers: HEADERS
+            });
             loadItems();
         }
 
         async function clearBought() {
             tg.HapticFeedback.notificationOccurred('warning');
-            await db.from('items').delete().eq('is_bought', true);
+            await fetch(`${SUPABASE_URL}/rest/v1/items?is_bought=eq.true`, {
+                method: 'DELETE',
+                headers: HEADERS
+            });
             loadItems();
         }
 
@@ -183,17 +155,9 @@
             return div.innerHTML;
         }
 
-        // Мгновенная синхронизация при изменениях в базе
-        db.channel('items-changes')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'items' }, () => {
-                loadItems();
-            })
-            .subscribe();
-
-        // Фоновая проверка каждые 5 секунд для подстраховки
         setInterval(() => {
             if (!document.hidden) loadItems();
-        }, 5000);
+        }, 4000);
 
         loadItems();
     </script>
